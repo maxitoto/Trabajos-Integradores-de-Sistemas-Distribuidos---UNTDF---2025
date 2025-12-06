@@ -1,0 +1,44 @@
+services:
+  kafka:
+    image: apache/kafka:latest
+    container_name: kafka
+    hostname: kafka
+    ports:
+      - "9092:9092" # Puerto para tu PC (Python/Terminal)
+    environment:
+      # --- CONFIGURACIÓN KRAFT ---
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+
+      # --- CONFIGURACIÓN DE RED CORREGIDA ---
+
+      # 1. Aquí definimos los nombres de los canales: CONTROLLER, EXTERNAL e INTERNAL
+      KAFKA_LISTENERS: CONTROLLER://:9093,EXTERNAL://:9092,INTERNAL://:29092
+
+      # 2. ERROR CORREGIDO AQUÍ:
+      # Antes tenías: PLAINTEXT://kafka:29092 (Incorrecto, el listener se llama INTERNAL)
+      # Ahora es:     INTERNAL://kafka:29092  (Correcto)
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+
+      # 3. Aquí mapeamos esos nombres al protocolo de seguridad (PLAINTEXT)
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT,INTERNAL:PLAINTEXT
+
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+
+      # --- RESTO DE CONFIGURACIÓN ---
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+    # Conectamos este servicio a la red definida abajo
+    networks:
+      - red-backend
+
+# Definimos que la red YA EXISTE afuera
+networks:
+  red-backend:
+    name: docker_default # <--- EL NOMBRE QUE ENCONTRASTE EN EL INSPECT
+    external: true
